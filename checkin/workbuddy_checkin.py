@@ -252,18 +252,13 @@ def main() -> int:
     print(f'账号 uid={mask(uid)} nickname={auth.get("nickname") or "-"}')
 
     old_refresh = str(auth.get('refresh_token') or '')
-    expires_at = int(auth.get('expires_at') or 0)
-    need_refresh = (not auth.get('access_token')) or (
-        expires_at and expires_at - int(time.time()) < 600)
-    if need_refresh:
-        ok, msg, auth = refresh(auth)
-        print(msg)
-        if not ok:
-            print('刷新失败，尝试用现有 accessToken 直接签到（若仍有效）', file=sys.stderr)
-            if not auth.get('access_token'):
-                return 1
-    else:
-        print('accessToken 仍在有效期内，跳过刷新')
+    # 每天主动刷新一次：refreshToken 本身也有有效期，持续轮换才能长期免登录。
+    ok, msg, auth = refresh(auth)
+    print(msg)
+    if not ok:
+        print('刷新失败，尝试用现有 accessToken 直接签到（若仍有效）', file=sys.stderr)
+        if not auth.get('access_token'):
+            return 1
 
     code, msg = checkin_with_retry(auth)
     print(f'签到结果: code={code} {msg}')
