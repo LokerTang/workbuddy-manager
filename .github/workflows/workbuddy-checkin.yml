@@ -1,0 +1,32 @@
+name: WorkBuddy 每日签到
+
+on:
+  schedule:
+    # GitHub Actions 使用 UTC；0:05 UTC = 北京时间 08:05
+    - cron: '5 0 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checkin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 安装依赖
+        run: pip install --quiet pynacl
+
+      - name: 执行签到
+        env:
+          WORKBUDDY_AUTH: ${{ secrets.WORKBUDDY_AUTH }}
+          GH_PAT: ${{ secrets.GH_PAT }}
+          GH_REPO: ${{ github.repository }}
+          PYTHONUNBUFFERED: '1'
+        run: python checkin/workbuddy_checkin.py
